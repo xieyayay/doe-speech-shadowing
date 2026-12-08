@@ -875,130 +875,130 @@
       {
         id: 1,
         file: "1.mp4",
-        rawDuration: 42,
+        rawDuration: 36,
         title: "第1页｜Title | 研究题目",
-        zh: "各位老师、各位专家，大家好。我是谢静雅，来自湘南学院。今天汇报的题目是“基于LSCCL的DOE结构光角点检测方法”。这项工作围绕DOE结构光投影形成的密集网格交点展开，重点关注交点定位，尤其是在严格像素容差下的定位表现，并将LSCCL与U-Net和HRNet-W18进行比较。接下来我将按照研究问题、方法设计、实验结果和结论四个部分展开介绍。",
-        en: "All right So, Good morning. I’m Jingya Xie from Xiangnan University. Today, I will present our work entitled “LSCCL-Based Corner Detection for DOE Structured Light.” This study focuses on locating dense grid intersections projected by a diffractive optical element, or DOE. We pay particular attention to localization under strict pixel tolerances and compare LSCCL with U-Net and HRNet-W18. I will organize the presentation into four parts: the research problem, the proposed method, the experimental results, and the conclusion."
+        zh: "各位老师、各位专家，大家好。我是谢静雅，来自湘南学院。今天汇报的题目是“基于LSCCL的DOE结构光角点检测方法”。这项工作围绕密集网格交点在严格像素容差下的定位展开，并将LSCCL与U-Net和HRNet-W18进行比较。下面我将从研究问题、方法设计、实验结果和结论四个部分进行介绍。",
+        en: "Good morning, everyone. I’m Jingya Xie from Xiangnan University. Today, I will present our work entitled “LSCCL-Based Corner Detection for DOE Structured Light.” This study focuses on locating dense grid intersections under strict pixel tolerances, and compares LSCCL with U-Net and HRNet-W18. I will cover four parts: the research problem, the proposed method, the experimental results, and the conclusion."
       },
       {
         id: 2,
         file: "2.mp4",
-        rawDuration: 58,
+        rawDuration: 51,
         title: "第2页｜Research problem | 研究问题与应用背景",
-        zh: "首先介绍研究问题。DOE投影器将编码网格投射到目标表面，系统随后需要定位网格交点，并结合标定后的三角测量关系恢复三维坐标。因此，交点定位是从二维图像到三维测量的重要环节，定位误差会影响后续测量结果。这个任务的困难主要来自三个方面。第一是几何变化：工作距离、目标倾斜和透视会改变图像中网格的间距、线宽和交叉角度。第二是图像质量：模糊和饱和会使交点中心不清晰。第三是干扰因素：散斑、反射和背景纹理可能降低交点与背景之间的可区分性。因此，我们需要一种能够处理密集网格，并兼顾定位精度和计算开销的方法。",
-        en: "Let me begin with the research problem. A DOE projector casts a coded grid onto a target. The system then localizes the grid intersections and uses calibrated triangulation to recover 3D coordinates. Corner localization is therefore an important link between the captured 2D image and 3D measurement, and localization errors can affect the subsequent measurement. There are three main challenges. First, geometric changes caused by working distance, target tilt, and perspective alter grid spacing, line width, and intersection angles. Second, blur and saturation make the intersection centers less distinct. Third, speckle, reflection, and background texture can make true intersections harder to distinguish from their surroundings. We therefore need a method that handles dense grids while balancing localization accuracy and computational cost."
+        zh: "首先介绍研究问题。DOE投影器将编码网格投射到目标表面，系统定位交点后通过三角测量恢复三维坐标，因此定位精度直接影响后续三维测量。该任务主要有三方面困难：第一是工作距离、倾斜和透视带来的几何形变；第二是模糊和饱和导致交点中心不清晰；第三是散斑、反射和背景纹理干扰。因此，我们需要兼顾密集网格定位精度与计算开销的方法。",
+        en: "Let me begin with the research problem. A DOE projector casts a coded grid onto a target, and the system localizes the grid intersections to recover 3D coordinates via calibrated triangulation. Thus, corner localization directly affects 3D measurement accuracy. There are three main challenges: first, geometric changes from working distance, tilt, and perspective; second, blur and saturation that obscure intersection centers; and third, speckle, reflection, and background texture. We therefore need a method that handles dense grids while balancing accuracy and computational cost."
       },
       {
         id: 3,
         file: "3.mp4",
-        rawDuration: 69,
+        rawDuration: 53,
         title: "第3页｜Prior work | 现有方法与研究空缺",
-        zh: "现有角点定位方法大致可以分为三类。第一类是经典角点检测器，例如Harris、Shi–Tomasi、FAST和SIFT，主要利用局部强度、梯度或尺度空间响应，但在密集网格、编码背景和模糊交点条件下容易受到干扰。第二类是条纹中心和局部模板方法，例如Steger以及十字交点模板。这类方法依赖线方向或局部交叉结构，对尺度、线宽和几何形变比较敏感。第三类是学习方法，包括基于分割的检测、局部梯度精修，以及结合质心和非极大值抑制的VGG16-U-Net等工作。已有研究覆盖了不同任务，但缺少在统一数据划分和评价协议下，针对密集DOE网格角点定位的横向比较。因此，本文将LSCCL适配到DOE网格，并与U-Net和HRNet-W18进行比较。",
-        en: "Existing localization methods can be grouped into three families. The first is classical corner detection, including Harris, Shi–Tomasi, FAST, and SIFT. These methods use local intensity, gradients, or scale-space responses, but can be affected by dense grids, coded backgrounds, and blurred intersections. The second family includes stripe-center and local-template methods, such as Steger and cross-intersection templates. They rely on line directions or local crossing structures, and are sensitive to scale, line width, and geometric deformation. The third family consists of learning-based methods, including segmentation, local-gradient refinement, and VGG16-U-Net approaches using centroids and non-maximum suppression. These studies address different tasks, but a unified comparison for dense DOE-grid localization is still lacking. This study adapts LSCCL to DOE grids and compares it with U-Net and HRNet-W18."
+        zh: "现有方法大致分为三类。第一类是Harris、Shi–Tomasi、FAST和SIFT等经典检测器，在密集网格和模糊条件下容易受干扰。第二类是Steger和十字模板等方法，对尺度、线宽和几何形变较敏感。第三类是深度学习方法，但目前仍缺少在统一协议下针对密集DOE网格的横向比较。因此，本文将LSCCL适配到DOE网格，并与U-Net和HRNet-W18进行对比。",
+        en: "Existing localization methods fall into three families. First, classical detectors like Harris, Shi–Tomasi, FAST, and SIFT rely on local intensity or gradients, which struggle with dense grids and blur. Second, stripe-center and template methods, such as Steger and cross templates, are sensitive to scale, line width, and geometric deformation. Third, learning-based approaches cover different tasks, but a unified comparison for dense DOE-grid localization is still lacking. Therefore, this study adapts LSCCL to DOE grids and compares it with U-Net and HRNet-W18."
       },
       {
         id: 4,
         file: "4.mp4",
-        rawDuration: 56,
+        rawDuration: 44,
         title: "第4页｜Research contributions | 研究贡献",
-        zh: "围绕上述研究空缺，本文主要开展了三方面工作。第一，将LSCCL适配到DOE密集网格角点定位任务，并采用原始分辨率的128乘128图块，避免下采样压缩细小网格结构；同时结合角点偏置采样和均匀采样。第二，在相同图像级数据划分和训练更新预算下，将LSCCL与U-Net、HRNet-W18进行统一评估，并使用一对一匹配协议。第三，同时分析定位表现和计算开销。在六张验证图像、2像素容差下，LSCCL取得84.44%的F1分数，模型参数量为146,031，平均每张完整图像的处理时间为0.959秒。需要强调，这些结果对应本文当前数据集和实验设置。",
-        en: "To address the research gap, this study makes three contributions. First, we adapt LSCCL to dense DOE-grid corner localization. We use 128-by-128 patches at the original image resolution to avoid compressing fine grid structures through downsampling, together with corner-biased and uniform sampling. Second, we compare LSCCL with U-Net and HRNet-W18 using the same image-level data split and training update budget, under a one-to-one matching protocol. Third, we evaluate both localization performance and computational cost. On the six-image validation set, LSCCL achieves an F1 score of 84.44% at a two-pixel tolerance, with 146,031 parameters and an average processing time of 0.959 seconds per full image."
+        zh: "围绕上述空缺，本文有三方面贡献：第一，将LSCCL适配到DOE密集网格，采用原始分辨率128乘128图块并结合角点偏置与均匀采样，保留细小网格结构；第二，在统一图像划分、训练预算和一对一匹配协议下，与U-Net和HRNet-W18进行对比；第三，同时评估精度与效率，LSCCL在2像素容差下取得最高F1，且参数量仅为U-Net的约1/170。",
+        en: "To address this gap, we make three contributions. First, we adapt LSCCL to dense DOE grids using 128-by-128 patches at the original resolution, combined with corner-biased and uniform sampling to preserve fine grid structures. Second, we conduct a unified comparison against U-Net and HRNet-W18 under the same image-level split, training budget, and one-to-one matching protocol. Third, we evaluate both localization accuracy and efficiency, where LSCCL achieves the highest two-pixel F1 with only about 1/170 of U-Net's parameters."
       },
       {
         id: 5,
         file: "5.mp4",
-        rawDuration: 59,
+        rawDuration: 47,
         title: "第5页｜Overall framework | 整体方法框架",
-        zh: "这一页展示整体技术路线，分为数据与监督准备、模型检测以及统一评估三个阶段。数据准备阶段，三个模型都使用原始分辨率图块。检测阶段分成两条路线：LSCCL采用坐标回归，直接预测每个输出单元内的连续偏移量和置信度；U-Net与HRNet-W18采用热图路线，输出单通道角点热图，再通过局部峰值检测和加权质心获得坐标。最后，三个模型在统一的评价流程下计算精确率、召回率、F1、定位误差和运行时间。这里需要注意，三个模型共享数据划分、训练预算和评价协议，但监督坐标并不完全相同，后面介绍数据准备时会进一步说明。",
-        en: "This slide presents the overall workflow, which has three stages: data and supervision preparation, model-specific detection, and unified evaluation. All three models use patches extracted at the original image resolution. In the detection stage, there are two tracks. LSCCL uses coordinate regression to predict continuous offsets and a confidence score for each output cell. U-Net and HRNet-W18 use a heatmap-based approach: they produce a single-channel corner heatmap, from which coordinates are obtained through local peak detection and weighted centroids. Finally, all models are evaluated using precision, recall, F1 score, localization error, and runtime. One point to note is that the models share the data split, training budget, and evaluation protocol, but their supervision coordinates are not identical. I will explain this in the next slide."
+        zh: "这一页展示三阶段整体框架：数据准备、模型检测与统一评估。三个模型均使用原始分辨率图块。检测阶段分为两条路线：LSCCL直接回归连续偏移量和置信度；U-Net和HRNet-W18则输出单通道热图，再通过局部峰值和加权质心提取坐标。最后在统一协议下评估精确率、召回率、F1、定位误差和运行时间。需注意三者的训练监督坐标并不完全相同，下一页将具体说明。",
+        en: "This slide shows our three-stage workflow: data preparation, detection, and unified evaluation. All models use original-resolution patches. For detection, LSCCL directly regresses continuous offsets and confidence scores, whereas U-Net and HRNet-W18 predict single-channel heatmaps followed by local peak detection and weighted centroids. Finally, all models are evaluated under the same protocol on precision, recall, F1, localization error, and runtime. Note that their training supervision coordinates differ, which I will explain next."
       },
       {
         id: 6,
         file: "6.mp4",
-        rawDuration: 101,
+        rawDuration: 66,
         title: "第6页｜Dataset and supervision | 数据集与监督设计",
-        zh: "实验数据集包含20张8位灰度图像，分辨率均为2448乘2048，共标注74,793个网格交点，单张图像平均约3,739.65个点。数据按源图像划分：图像01到14作为训练集，共51,195个点；图像15到20作为验证集，共23,598个点。先划分图像、再提取图块，可以避免同一张源图像的图块同时进入训练集和验证集。监督坐标方面，原始人工标注记为p零。LSCCL直接使用p零训练；U-Net和HRNet-W18则先用OpenCV的cornerSubPix对坐标进行精修，得到p一，再生成高斯热图作为训练目标。所有模型最终都以原始人工标注p零作为评估参考。因此，训练监督存在差异，这可能影响严格容差下的比较。成像系统由VCSEL/DOE投影器、大恒MER2-502-79U3M相机和8毫米镜头组成，工作距离为0.4到0.6米。",
-        en: "The dataset contains 20 eight-bit grayscale images, each with a resolution of 2448 by 2048 pixels. There are 74,793 annotated grid intersections in total, with an average of about 3,739.65 points per image. The split is made by source image: images 01 to 14 form the training set, containing 51,195 points, while images 15 to 20 form the validation set, containing 23,598 points. We split the images before extracting patches so that patches from the same source image cannot appear in both subsets. Regarding supervision, the original manual annotations are denoted by p-zero. LSCCL is trained directly on p-zero. For U-Net and HRNet-W18, the coordinates are first refined using OpenCV cornerSubPix to obtain p-one, which is then used to generate Gaussian heatmaps. All models are evaluated against the original manual annotations, p-zero. This difference in training supervision may influence comparisons, particularly at strict tolerances. The imaging system consists of a VCSEL/DOE projector, a Daheng MER2-502-79U3M camera, and an 8-millimeter lens, operating at a working distance of 0.4 to 0.6 meters."
+        zh: "数据集包含20张2448乘2048灰度图像，共标注74,793个交点。我们先按图像划分（14张训练、6张验证）再提取图块，防止数据泄漏。监督设计方面，LSCCL直接使用原始人工标注p零训练；U-Net和HRNet-W18则先用OpenCV cornerSubPix精修得到p一，再生成高斯热图。最终所有模型均以p零为评估基准，因此监督差异可能影响严格容差下的比较。成像系统由VCSEL/DOE投影器和工业相机组成，工作距离为0.4到0.6米。",
+        en: "Our dataset contains 20 grayscale images at 2448 by 2048 pixels, with 74,793 annotated intersections in total. We split the dataset at the image level—14 images for training and 6 for validation—before extracting patches to prevent data leakage. For supervision, LSCCL is trained directly on the original manual annotations, p-zero. In contrast, U-Net and HRNet-W18 use coordinates refined by OpenCV cornerSubPix, denoted as p-one, to generate Gaussian heatmaps. All models are evaluated against p-zero, so this supervision difference may affect comparisons under strict tolerances. The imaging system uses a VCSEL/DOE projector and an industrial camera at a 0.4 to 0.6 meter working distance."
       },
       {
         id: 7,
         file: "7.mp4",
-        rawDuration: 56,
+        rawDuration: 47,
         title: "第7页｜LSCCL architecture | LSCCL网络结构",
-        zh: "接下来介绍LSCCL的网络结构。输入是128乘128、三通道的图块。首先，Stem模块通过步长为2的卷积，将特征图降到64乘64，通道数变为24。随后经过两个FusedMBConv模块，保持特征图尺寸；再经过四个MBConv模块，其中第一个采用步长为2的下采样，最终得到32乘32、64通道的特征图。预测头通过卷积层输出三个通道，分别对应横向偏移量Δx、纵向偏移量Δy和置信度。每个输出单元对应输入图像中的4乘4像素区域，因此一个128乘128图块最多产生1,024个候选点。",
-        en: "Next, let me introduce the LSCCL architecture. The input is a three-channel patch of 128 by 128 pixels. First, the stem applies a stride-two convolution, reducing the feature map to 64 by 64 with 24 channels. Two FusedMBConv blocks then preserve this spatial size. Next, four MBConv blocks are applied; the first uses a stride of two, producing a feature map of 32 by 32 with 64 channels. The prediction head outputs three channels: the horizontal offset, delta-x; the vertical offset, delta-y; and confidence. Each output cell corresponds to a four-by-four-pixel region in the input, so one 128-by-128 patch produces at most 1,024 candidate points."
+        zh: "接下来介绍LSCCL网络结构。输入128乘128三通道图块后，经过Stem步长为2的卷积和两个FusedMBConv模块保持64乘64尺寸，再经四个MBConv模块下采样到32乘32、64通道。预测头输出横向偏移Δx、纵向偏移Δy和置信度三个通道。每个输出单元对应4乘4像素区域，单图块最多产生1,024个候选点，但同一单元内的多个真实角点无法被同时区分。",
+        en: "Next is the LSCCL architecture. Given a 128-by-128 three-channel patch, the stem applies a stride-two convolution, followed by two FusedMBConv blocks at 64 by 64 resolution. Four MBConv blocks then downsample the feature map to 32 by 32 with 64 channels. The prediction head outputs three channels: delta-x, delta-y, and confidence. Each output cell covers a four-by-four-pixel region, yielding up to 1,024 candidates per patch, though multiple corners in the same cell cannot be separated."
       },
       {
         id: 8,
         file: "8.mp4",
-        rawDuration: 95,
+        rawDuration: 60,
         title: "第8页｜Training and inference | 训练与整图推理",
-        zh: "训练阶段，三个模型都使用128乘128的原始分辨率图块。采样比例为80%角点偏置、20%均匀采样。角点偏置图块以标注点为中心参考，在水平和垂直方向分别加入正负32像素的随机偏移。三个模型均从头训练，使用Adam优化器，初始学习率为10的负4次方，批大小为2。每个模型训练100轮，每轮100次参数更新，总计10,000次更新，并将梯度范数裁剪到10。最终保留验证损失最低的检查点，对应LSCCL第87轮、U-Net第96轮、HRNet-W18第98轮。推理时，采用256乘256的滑动窗口，并设置16像素上下文边距，只保留窗口中央有效区域的预测，再映射回整幅图像坐标，最后执行全局非极大值抑制，置信度阈值为0.2，半径为3像素。图中下方还列出了2像素容差下LSCCL的一对一匹配计数：20,449个预测成功匹配，3,149个参考点未匹配，另有4,390个预测未匹配。",
-        en: "During training, all three models use 128-by-128 patches at the original image resolution. The sampling ratio is 80 percent corner-biased and 20 percent uniform. For corner-biased sampling, the crop center is placed near a labeled point, with independent random offsets of plus or minus 32 pixels horizontally and vertically. All models are trained from scratch using Adam, with an initial learning rate of ten to the minus four and a batch size of two. Each model is trained for 100 epochs, with 100 parameter updates per epoch, giving 10,000 updates in total. The gradient norm is clipped at 10. The retained checkpoints are from epochs 87, 96, and 98 for LSCCL, U-Net, and HRNet-W18, respectively. For inference, we use 256-by-256 sliding windows with a 16-pixel context margin. Only predictions from the valid central region are retained and mapped back to full-image coordinates, followed by global non-maximum suppression with a confidence threshold of 0.2 and a radius of 3 pixels. The counts shown at the bottom summarize LSCCL's one-to-one matching at two pixels: 20,449 matched predictions, 3,149 unmatched reference points, and 4,390 unmatched predictions."
+        zh: "训练阶段，三个模型均使用128乘128图块，按80%角点偏置（正负32像素随机偏移）与20%均匀采样。均从头使用Adam优化器训练，学习率10的负4次方，总计10,000次更新，保留验证损失最低的检查点。推理时采用256乘256滑窗并留16像素上下文边距，将中心有效预测映射回整图坐标，再执行阈值为0.2、半径3像素的全局非极大值抑制。",
+        en: "During training, all models use 128-by-128 patches with 80 percent corner-biased sampling—jittered within plus or minus 32 pixels—and 20 percent uniform sampling. All models are trained from scratch using Adam with a learning rate of 10 to the minus 4 for 10,000 updates, and the checkpoints with the lowest validation loss are retained. For inference, we apply 256-by-256 sliding windows with a 16-pixel context margin, map valid central predictions back to full-image coordinates, and run global non-maximum suppression with a 0.2 threshold and a 3-pixel radius."
       },
       {
         id: 9,
         file: "9.mp4",
-        rawDuration: 54,
+        rawDuration: 46,
         title: "第9页｜Evaluation protocol | 评价协议",
-        zh: "为了公平评价三个模型，本文采用一对一匹配协议。也就是说，一个预测点最多只能与一个人工标注点匹配，一个人工标注点也最多只能被一个预测点匹配。这样可以避免同一个真实交点附近的多个重复预测都被计为正确检测。实验设置了1、2、3和5像素四种匹配容差，其中2像素作为主要报告容差。每种容差下分别计算精确率、召回率和F1分数。平均定位误差和均方根误差只在成功匹配的点对上计算。因此，误差指标需要结合召回率一起理解：它并不包含未匹配的参考点，不能单独代表整体检测能力。",
-        en: "To evaluate the three models consistently, we use a one-to-one matching protocol. Each prediction can match at most one manual annotation, and each annotation can be matched by at most one prediction. This prevents multiple duplicate predictions around the same true intersection from all being counted as correct. We evaluate four matching tolerances: one, two, three, and five pixels, with two pixels as the primary reporting tolerance. Precision, recall, and F1 score are calculated at each tolerance. Mean localization error and root-mean-square error are computed only over successfully matched pairs. These error measures should therefore be interpreted together with recall: unmatched reference points are not included, so localization error alone does not describe overall detection performance."
+        zh: "为保证公平评价，我们采用一对一匹配协议，每个预测点最多匹配一个标注点，避免同一交点附近的重复预测被重复计分。实验评估1、2、3、5像素四种容差，并以2像素作为主要指标。各容差下均计算精确率、召回率和F1；平均定位误差和RMSE仅在成功匹配点对上计算，因此需结合召回率一起解读。",
+        en: "To ensure a fair comparison, we adopt a one-to-one matching protocol where each prediction matches at most one annotation, preventing duplicate detections near a single intersection from being counted as correct. We evaluate four tolerances—one, two, three, and five pixels—using two pixels as the primary metric. Precision, recall, and F1 are computed at each tolerance, while mean localization error and RMSE are calculated only on matched pairs and should be interpreted alongside recall."
       },
       {
         id: 10,
         file: "10.mp4",
-        rawDuration: 80,
+        rawDuration: 58,
         title: "第10页｜Main results | 主要实验结果",
-        zh: "现在来看主要实验结果。在2像素容差下，LSCCL的F1分数为84.44%，高于U-Net的80.23%和HRNet-W18的71.42%，分别高出4.21和13.02个百分点。LSCCL的精确率为82.33%，召回率为86.66%。在成功匹配的点对上，平均定位误差为1.0005像素，RMSE为1.1082像素。需要注意，这两个误差数值只针对匹配成功的点对，仍有3,149个参考点未匹配。右侧逐图结果显示，六张验证图像中LSCCL在五张图像上取得最高F1；图像20是例外，U-Net为81.49%，略高于LSCCL的80.53%。因此，主要实验支持LSCCL在当前验证集、2像素容差下取得较好的综合表现，但并不意味着它在每张图像上都领先。",
-        en: "Now let us look at the main experimental results. At a two-pixel tolerance, LSCCL achieves an F1 score of 84.44%, higher than U-Net at 80.23% and HRNet-W18 at 71.42%. The differences are 4.21 and 13.02 percentage points, respectively. LSCCL's precision is 82.33%, and its recall is 86.66%. Among successfully matched pairs, the mean localization error is 1.0005 pixels and the RMSE is 1.1082 pixels. Please note that these error values apply only to matched pairs; 3,149 reference points remain unmatched. The per-image results on the right show that LSCCL achieves the highest F1 score on five of the six validation images. Image 20 is the exception: U-Net reaches 81.49%, slightly above LSCCL at 80.53%. Thus, the main experiment supports LSCCL's overall performance on this validation set at the two-pixel tolerance, but it does not lead on every image."
+        zh: "来看2像素容差下的主要结果。LSCCL取得84.44%的F1分数，分别领先U-Net（80.23%）和HRNet-W18（71.42%）4.21和13.02个百分点；精确率为82.33%，召回率为86.66%，匹配点对平均误差为1.0005像素，RMSE为1.1082像素。逐图来看，LSCCL在6张验证图中的5张取得最高F1，仅在图像20上略低于U-Net。因此，LSCCL在当前验证集上综合表现最佳，但并非每张图都领先。",
+        en: "Now let us look at the main results at the primary two-pixel tolerance. LSCCL achieves an F1 score of 84.44%, outperforming U-Net at 80.23% and HRNet-W18 at 71.42% by 4.21 and 13.02 percentage points, respectively. LSCCL reaches 82.33% precision and 86.66% recall, with a mean localization error of 1.0005 pixels and an RMSE of 1.1082 pixels on matched pairs. Across the six validation images, LSCCL leads on five images, with U-Net slightly higher only on Image 20. Thus, LSCCL achieves strong overall performance here, though not on every single view."
       },
       {
         id: 11,
         file: "11.mp4",
-        rawDuration: 76,
+        rawDuration: 51,
         title: "第11页｜Tolerance sensitivity | 容差敏感性",
-        zh: "上一页展示的是2像素容差下的结果，这一页进一步比较不同定位容差的影响。在1像素容差下，LSCCL、U-Net和HRNet-W18的F1分别为43.72%、30.55%和24.99%，LSCCL的优势比较明显。容差放宽到2像素和3像素后，三种方法的F1都明显提高，模型之间的差距缩小。到5像素时，排名发生变化：U-Net达到99.03%，HRNet-W18为98.84%，LSCCL为95.49%。这说明LSCCL的相对优势主要体现在更严格的定位容差下，并不是在所有容差范围内都领先。论文将2像素设为主要报告容差，是为了在模型之间形成有区分度的比较；这并不等于已经证明2像素误差满足所有下游三维重建需求。",
-        en: "The previous slide reported the results at a two-pixel tolerance. Here, we examine how the ranking changes with localization tolerance. At one pixel, the F1 scores of LSCCL, U-Net, and HRNet-W18 are 43.72%, 30.55%, and 24.99%, respectively, showing a clear advantage for LSCCL. As the tolerance increases to two and three pixels, all three methods improve and the differences become smaller. At five pixels, the ranking changes: U-Net reaches 99.03%, HRNet-W18 reaches 98.84%, and LSCCL reaches 95.49%. This indicates that LSCCL's relative advantage is most evident under stricter localization tolerances; it does not lead across all tolerance levels. The two-pixel tolerance is used as the primary reporting point because it provides a meaningful distinction among the methods. This does not prove that a two-pixel error is sufficient for every downstream 3D reconstruction task."
+        zh: "这一页分析不同定位容差的影响。在严格的1像素容差下，LSCCL的F1为43.72%，明显高于U-Net的30.55%和HRNet-W18的24.99%。放宽到2和3像素后差距缩小；到5像素时排名反转，U-Net达到99.03%，LSCCL为95.49%。这说明LSCCL的优势主要体现在严格容差下，而论文以2像素作为主报告点是为了提供清晰的区分度。",
+        en: "Here we examine how performance changes across localization tolerances. At a strict one-pixel tolerance, LSCCL achieves 43.72% F1, clearly ahead of U-Net at 30.55% and HRNet-W18 at 24.99%. As the tolerance relaxes to two and three pixels, the gap narrows. At five pixels, the ranking reverses, with U-Net reaching 99.03% and LSCCL at 95.49%. This shows that LSCCL's advantage lies mainly under strict tolerances, and two pixels is used simply to provide clear differentiation among methods."
       },
       {
         id: 12,
         file: "12.mp4",
-        rawDuration: 49,
+        rawDuration: 39,
         title: "第12页｜Qualitative comparison | 定性结果对比",
-        zh: "除了定量指标，本文还对验证图像15中的同一区域进行了可视化比较。三种方法使用相同区域和相同放大尺度，红色圆圈表示原始人工标注，蓝色叉号表示模型预测。该图展示了检测成功的交点，也能观察到局部漏检和误检。对应的2像素F1分数分别为：U-Net 74.83%，HRNet-W18 66.60%，LSCCL 81.92%。这组可视化与逐图定量结果相互补充，但它只代表验证图像15中的一个示例区域，不能据此推断所有图像上的表现。",
-        en: "In addition to quantitative metrics, we provide a visual comparison on the same region of validation image 15, using the same magnification for all three methods. The red circles indicate the original manual annotations, and the blue crosses indicate model predictions. The examples show correctly detected intersections as well as local misses and false detections. The corresponding F1 scores at two pixels are 74.83% for U-Net, 66.60% for HRNet-W18, and 81.92% for LSCCL. This visualization complements the per-image quantitative results, but it represents only one example region from validation image 15 and should not be generalized to all images."
+        zh: "我们还展示了验证图像15同一区域的可视化对比，红圈为人工标注，蓝叉为模型预测。三种方法都能检出大多数交点，但也存在局部漏检与误检。与该图定量结果一致，LSCCL的2像素F1为81.92%，高于U-Net的74.83%和HRNet-W18的66.60%。需说明这仅代表一个局部示例区域。",
+        en: "We also show a qualitative comparison on the same region of validation image 15, where red circles mark manual annotations and blue crosses mark predictions. All three models detect most intersections, though local misses and false detections remain. Consistent with the quantitative results on this view, LSCCL achieves 81.92% F1, compared with 74.83% for U-Net and 66.60% for HRNet-W18. Note that this is only one example region."
       },
       {
         id: 13,
         file: "13.mp4",
-        rawDuration: 59,
+        rawDuration: 39,
         title: "第13页｜Efficiency | 模型复杂度与推理时间",
-        zh: "这一页比较三个模型的参数量和整张图像的平均处理时间。LSCCL包含146,031个参数，平均每张2448乘2048图像耗时0.959秒。U-Net包含24,891,137个参数，耗时2.303秒；HRNet-W18包含9,636,241个参数，耗时7.873秒。根据本实验的测量结果，LSCCL的运行时间比U-Net低约58%，比HRNet-W18低约88%。因此，在当前实验设置下，LSCCL以较少的参数量实现了有竞争力的定位结果，并具有较低的推理开销。",
-        en: "This slide compares the parameter counts and average processing times for a full image. LSCCL has 146,031 parameters and takes 0.959 seconds per 2448-by-2048 image. U-Net has 24,891,137 parameters and takes 2.303 seconds, while HRNet-W18 has 9,636,241 parameters and takes 7.873 seconds. Based on the measurements in this experiment, LSCCL's processing time is about 58% lower than U-Net's and about 88% lower than HRNet-W18's. Under the current experimental setup, LSCCL therefore achieves competitive localization performance with far fewer parameters and lower inference cost."
+        zh: "这一页对比模型复杂度与推理速度。LSCCL仅约14.6万参数，单图平均耗时0.959秒；而U-Net约2490万参数、耗时2.303秒，HRNet-W18约960万参数、耗时7.873秒。总体而言，LSCCL比U-Net快约58%，比HRNet-W18快约88%，以极低的计算开销实现了有竞争力的定位精度。",
+        en: "This slide compares model size and inference speed. LSCCL has only 146,031 parameters and takes 0.959 seconds per full image, compared with 24.9 million parameters and 2.303 seconds for U-Net, and 9.6 million parameters and 7.873 seconds for HRNet-W18. Overall, LSCCL runs 58% faster than U-Net and 88% faster than HRNet-W18, offering competitive accuracy with much lower computational cost."
       },
       {
         id: 14,
         file: "14.mp4",
-        rawDuration: 79,
+        rawDuration: 61,
         title: "第14页｜User data evaluation | 补充数据评估",
-        zh: "主实验之外，本文还评估了User01和User02两组数据。User01包含另外采集的25张灰度图像；User02包含20张三通道BGR图像，但它复用了模型开发阶段的图像视图和标注，因此不是独立测试集。在2像素容差下，User01的召回率分别为：LSCCL 78.42%、U-Net 92.60%、HRNet-W18 65.38%；User02分别为68.44%、63.58%和57.90%。这里还需要解释LSCCL在User02上的一次输入修正：早期评估误将图像按RGB顺序读取，修正为当前流程使用的BGR顺序后，在模型权重不变的情况下，召回率从9.36%提高到68.44%。这反映的是输入通道顺序修正，而不是模型性能因权重更新而提升。",
-        en: "Beyond the main experiment, we evaluated two additional data groups, User01 and User02. User01 contains 25 separately captured grayscale images. User02 contains 20 three-channel BGR images, but reuses the image views and annotations from model development, so it is not an independent test set. At a two-pixel tolerance, the recall values on User01 are 78.42% for LSCCL, 92.60% for U-Net, and 65.38% for HRNet-W18. On User02, the values are 68.44%, 63.58%, and 57.90%, respectively. We also need to explain an input correction for LSCCL on User02. In an earlier evaluation, the images were mistakenly read in RGB order. After correcting the input to the BGR order used by the current pipeline, recall increased from 9.36% to 68.44%, with the model weights unchanged. This improvement reflects an input-channel-order correction, not a change in model weights."
+        zh: "主实验外，我们还在User01（25张新采集灰度图）和User02（20张复用开发视图与标注的BGR图像，非独立测试集）上进行了评估。2像素容差下，U-Net在User01上召回率最高（92.60% vs LSCCL 78.42%），而在User02上LSCCL达到68.44%，高于U-Net的63.58%。需说明早期User02评估误按RGB读取，修正为BGR后，在权重不变的情况下LSCCL召回率从9.36%提升至68.44%。",
+        en: "Beyond the main set, we evaluated two additional groups: User01 with 25 new grayscale images, and User02 with 20 BGR images that reuse development views and annotations, meaning User02 is not an independent test set. At two pixels, U-Net leads recall on User01 at 92.60% versus 78.42% for LSCCL, while LSCCL reaches 68.44% on User02 compared with 63.58% for U-Net. Notably, an earlier User02 evaluation mistakenly used RGB order; correcting it to BGR raised LSCCL's recall from 9.36% to 68.44% without changing any model weights."
       },
       {
         id: 15,
         file: "15.mp4",
-        rawDuration: 75,
+        rawDuration: 53,
         title: "第15页｜Conclusion | 结论与展望",
-        zh: "最后进行总结。本文将LSCCL适配到DOE结构光密集网格角点检测，并与U-Net和HRNet-W18进行了比较。在主要的2像素匹配容差下，LSCCL取得84.44%的F1分数，匹配点对的平均定位误差为1.0005像素；模型参数量为146,031，整张图像平均处理时间为0.959秒。实验显示，它的相对优势在严格定位容差下更明显，但在5像素容差下并非最优。研究也存在局限：数据集只有20张图像，主要是投射在平面棋盘格目标上的网格；不同模型的监督坐标存在差异；User02也不是独立测试集。未来工作需要在更多独立场景和不同表面几何条件下验证泛化能力，系统研究灰度与三通道输入的影响，并进一步评估角点定位对后续三维重建的实际影响。",
-        en: "To conclude, this study adapts LSCCL to dense grid-corner detection in DOE structured light and compares it with U-Net and HRNet-W18. At the primary two-pixel matching tolerance, LSCCL achieves an F1 score of 84.44%, with a mean localization error of 1.0005 pixels among matched pairs. It has 146,031 parameters and an average processing time of 0.959 seconds per full image. Its relative advantage is more evident under strict localization tolerances, although it is not the best performer at five pixels. There are also limitations. The dataset contains only 20 images and mainly covers grids projected onto planar checkerboard targets. The models use different supervision coordinates, and User02 is not an independent test set. Future work should evaluate generalization on more independent scenes and varied surface geometries, systematically examine grayscale and three-channel inputs, and assess how corner localization affects downstream 3D reconstruction."
+        zh: "最后总结：本文将LSCCL适配到DOE密集网格角点检测，并在统一协议下与U-Net、HRNet-W18对比。LSCCL以极少参数量和更快速度取得了最优2像素F1，尤其在严格容差下优势明显。局限在于数据集仅有20张平面棋盘格图像、模型监督坐标存在差异且User02非独立测试集。未来将在更多独立场景和复杂曲面验证泛化性，系统研究通道输入影响，并评估其对下游三维重建的实际作用。",
+        en: "To conclude, we adapted LSCCL to dense DOE-grid corner detection and compared it with U-Net and HRNet-W18 under a unified protocol. LSCCL achieves the best 2-pixel F1 with far fewer parameters and faster inference, particularly excelling under strict tolerances. However, limitations remain: the dataset has only 20 planar checkerboard images, supervision coordinates differ across models, and User02 is not independent. Future work will test generalization on diverse scenes and surfaces, study channel representations, and evaluate downstream 3D reconstruction accuracy."
       },
       {
         id: 16,
         file: "致谢.mp4",
-        rawDuration: 5,
+        rawDuration: 6,
         title: "致谢｜Acknowledgements",
-        zh: "感谢各位老师和专家的聆听，欢迎提问与指正。",
-        en: "So that's all, thank you for your attention and we welcome for the questions."
+        zh: "我的汇报到此结束，感谢各位老师和专家的聆听，欢迎提问。",
+        en: "That concludes my presentation. Thank you for your attention, and I welcome your questions."
       }
     ];
 
