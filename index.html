@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>汇报稿跟读训练助手 · LSCCL-Based Corner Detection</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #f0f4fa;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0ea5e9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .time-summary-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .stat-pill strong {
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+
+    /* Main Layout */
+    .app-body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slide-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .slide-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--text);
+    }
+
+    .slide-item:hover {
+      background: var(--surface-2);
+    }
+
+    .slide-item.active {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+
+    .slide-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .slide-item.active .slide-item-top {
+      color: var(--primary);
+    }
+
+    .slide-item-dur {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .slide-item.active .slide-item-dur {
+      background: #dbeafe;
+      color: var(--primary);
+    }
+
+    .slide-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .speed-presets {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    input[type="range"].speed-slider {
+      width: 100px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .toggle-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.active {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+
+    select.gap-select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Script Reader */
+    .reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 28px 32px;
+    }
+
+    .video-preview-wrap {
+      margin-bottom: 16px;
+      background: #0f172a;
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: none;
+      justify-content: center;
+      max-height: 280px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .video-preview-wrap.visible {
+      display: flex;
+    }
+
+    .video-preview-wrap video {
+      max-width: 100%;
+      max-height: 280px;
+      outline: none;
+    }
+
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s;
+    }
+
+    .section-card.active-section {
+      border-color: #93c5fd;
+      box-shadow: var(--shadow-md);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .section-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .play-section-btn {
+      border: 1px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .play-section-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .zh-block {
+      background: #f8fafc;
+      border-left: 3px solid #cbd5e1;
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #334155;
+      margin-bottom: 16px;
+    }
+
+    .zh-block.hidden {
+      display: none;
+    }
+
+    .sentences-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sentence-item {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: #fafcff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .sentence-item:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
+    .sentence-item.active {
+      background: var(--primary-soft);
+      border-color: #60a5fa;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+    }
+
+    .sentence-idx {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .sentence-item.active .sentence-idx {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .sentence-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sentence-en {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text);
+      font-weight: 450;
+    }
+
+    .sentence-item.active .sentence-en {
+      color: #0f172a;
+      font-weight: 500;
+    }
+
+    .sentence-info {
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .gap-countdown {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #fef3c7;
+      color: #b45309;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Bottom Player Dock */
+    .player-dock {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-bar-wrap {
+      flex: 1;
+      position: relative;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .sentence-window-highlight {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(37, 99, 235, 0.16);
+      pointer-events: none;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .now-playing {
+      min-width: 200px;
+      max-width: 360px;
+      flex: 1;
+    }
+
+    .now-playing-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .now-playing-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .transport-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: #cbd5e1;
+    }
+
+    .play-main-btn {
+      background: var(--primary);
+      border: none;
+      color: #fff;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
+      transition: background 0.15s;
+    }
+
+    .play-main-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .shortcuts-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    kbd {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        width: 220px;
+      }
+      .shortcuts-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app-header {
+        padding: 10px 14px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .time-summary-pills {
+        gap: 6px;
+      }
+      .stat-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .app-body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .sidebar-header {
+        display: none;
+      }
+      .slide-list {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 6px 8px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .slide-item {
+        width: auto;
+        min-width: 120px;
+        flex-shrink: 0;
+        margin-bottom: 0;
+        padding: 6px 10px;
+      }
+      .slide-item-sub {
+        display: none;
+      }
+      .toolbar {
+        padding: 8px 12px;
+        gap: 8px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+      .control-group {
+        flex-shrink: 0;
+      }
+      .reader-scroll {
+        padding: 12px 12px 20px;
+      }
+      .section-card {
+        padding: 14px 14px;
+      }
+      .sentence-en {
+        font-size: 15px;
+      }
+      .player-dock {
+        padding: 10px 12px;
+      }
+      .now-playing {
+        display: none;
+      }
+      .controls-row {
+        justify-content: center;
+      }
+      .transport-btns {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .icon-btn {
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      .play-main-btn {
+        padding: 0 16px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">跟</div>
+      <div>
+        <div class="brand-title">汇报稿跟读训练助手 · LSCCL-Based Corner Detection</div>
+        <div class="brand-sub">支持逐句 / 逐段 / 全文跟读 · 原声音频与语音合成双引擎 · 动态语速与时长估算</div>
+      </div>
+    </div>
+    <div class="time-summary-pills">
+      <div class="stat-pill">原速总时长 <strong id="totalRawTime">18:13</strong></div>
+      <div class="stat-pill">当前语速预计 <strong id="totalEstTime">18:13</strong></div>
+      <div class="stat-pill">本段预计 <strong id="sectionEstTime">00:42</strong></div>
+      <div class="stat-pill">剩余预计 <strong id="remainingEstTime">18:13</strong></div>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span>PPT 段落目录 (16)</span>
+        <span id="totalWordsBadge">0 词</span>
+      </div>
+      <div class="slide-list" id="slideList"></div>
+    </aside>
+
+    <main class="main-area">
+      <div class="toolbar">
+        <div class="control-group">
+          <span class="control-label">模式</span>
+          <div class="segmented" id="modeGroup">
+            <button class="seg-btn active" data-mode="sentence">逐句跟读</button>
+            <button class="seg-btn" data-mode="section">逐段跟读</button>
+            <button class="seg-btn" data-mode="full">全文连播</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">音源</span>
+          <div class="segmented" id="sourceGroup">
+            <button class="seg-btn active" data-source="mp4" title="播放当前文件夹内的真实录音 .mp4 文件">原声 (.mp4)</button>
+            <button class="seg-btn" data-source="tts" title="使用浏览器英文语音合成逐句标准朗读">语音合成 (TTS)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">语速 <strong id="speedDisplay" style="color:var(--primary)">1.00x</strong></span>
+          <input type="range" class="speed-slider" id="speedSlider" min="0.5" max="2.0" step="0.05" value="1.0" />
+          <div class="speed-presets" id="speedPresets">
+            <button class="chip-btn" data-speed="0.75">0.75x</button>
+            <button class="chip-btn" data-speed="0.9">0.9x</button>
+            <button class="chip-btn active" data-speed="1.0">1.0x</button>
+            <button class="chip-btn" data-speed="1.15">1.15x</button>
+            <button class="chip-btn" data-speed="1.25">1.25x</button>
+            <button class="chip-btn" data-speed="1.5">1.5x</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <button class="toggle-btn" id="loopBtn">🔁 单句/段循环</button>
+          <button class="toggle-btn active" id="zhToggleBtn">译 中文对照</button>
+        </div>
+      </div>
+
+      <div class="reader-scroll" id="readerScroll">
+        <video id="mediaPlayer" playsinline webkit-playsinline preload="metadata" style="display:none"></video>
+        <div id="sectionsContainer"></div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="player-dock">
+    <div class="progress-row">
+      <span id="curTimeLabel">00:00</span>
+      <div class="progress-bar-wrap" id="progressBarWrap" title="点击跳转进度">
+        <div class="sentence-window-highlight" id="sentenceWindowHighlight"></div>
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <span id="durTimeLabel">00:42</span>
+    </div>
+
+    <div class="controls-row">
+      <div class="now-playing">
+        <div class="now-playing-title" id="nowPlayingTitle">第1页｜Title | 研究题目</div>
+        <div class="now-playing-sub" id="nowPlayingSub">准备就绪 · 点击任意句子或下方播放开始跟读</div>
+      </div>
+
+      <div class="transport-btns">
+        <button class="icon-btn" id="prevBtn" title="上一句 / 上一段 (←)">⏮ 上一句</button>
+        <button class="play-main-btn" id="playPauseBtn">▶ 开始跟读</button>
+        <button class="icon-btn" id="replayBtn" title="重播当前句/段 (R)">↺ 重播</button>
+        <button class="icon-btn" id="nextBtn" title="下一句 / 下一段 (→)">下一句 ⏭</button>
+      </div>
+
+      <div class="shortcuts-hint">
+        <span><kbd>Space</kbd> 播放/暂停</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> 上/下一句</span>
+        <span><kbd>R</kbd> 重播</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const SLIDES = [
+      {
+        id: 1,
+        file: "1.mp4",
+        rawDuration: 42,
+        title: "第1页｜Title | 研究题目",
+        zh: "各位老师、各位专家，大家好。我是谢静雅，来自湘南学院。今天汇报的题目是“基于LSCCL的DOE结构光角点检测方法”。这项工作围绕DOE结构光投影形成的密集网格交点展开，重点关注交点定位，尤其是在严格像素容差下的定位表现，并将LSCCL与U-Net和HRNet-W18进行比较。接下来我将按照研究问题、方法设计、实验结果和结论四个部分展开介绍。",
+        en: "All right So, Good morning. I’m Jingya Xie from Xiangnan University. Today, I will present our work entitled “LSCCL-Based Corner Detection for DOE Structured Light.” This study focuses on locating dense grid intersections projected by a diffractive optical element, or DOE. We pay particular attention to localization under strict pixel tolerances and compare LSCCL with U-Net and HRNet-W18. I will organize the presentation into four parts: the research problem, the proposed method, the experimental results, and the conclusion."
+      },
+      {
+        id: 2,
+        file: "2.mp4",
+        rawDuration: 58,
+        title: "第2页｜Research problem | 研究问题与应用背景",
+        zh: "首先介绍研究问题。DOE投影器将编码网格投射到目标表面，系统随后需要定位网格交点，并结合标定后的三角测量关系恢复三维坐标。因此，交点定位是从二维图像到三维测量的重要环节，定位误差会影响后续测量结果。这个任务的困难主要来自三个方面。第一是几何变化：工作距离、目标倾斜和透视会改变图像中网格的间距、线宽和交叉角度。第二是图像质量：模糊和饱和会使交点中心不清晰。第三是干扰因素：散斑、反射和背景纹理可能降低交点与背景之间的可区分性。因此，我们需要一种能够处理密集网格，并兼顾定位精度和计算开销的方法。",
+        en: "Let me begin with the research problem. A DOE projector casts a coded grid onto a target. The system then localizes the grid intersections and uses calibrated triangulation to recover 3D coordinates. Corner localization is therefore an important link between the captured 2D image and 3D measurement, and localization errors can affect the subsequent measurement. There are three main challenges. First, geometric changes caused by working distance, target tilt, and perspective alter grid spacing, line width, and intersection angles. Second, blur and saturation make the intersection centers less distinct. Third, speckle, reflection, and background texture can make true intersections harder to distinguish from their surroundings. We therefore need a method that handles dense grids while balancing localization accuracy and computational cost."
+      },
+      {
+        id: 3,
+        file: "3.mp4",
+        rawDuration: 69,
+        title: "第3页｜Prior work | 现有方法与研究空缺",
+        zh: "现有角点定位方法大致可以分为三类。第一类是经典角点检测器，例如Harris、Shi–Tomasi、FAST和SIFT，主要利用局部强度、梯度或尺度空间响应，但在密集网格、编码背景和模糊交点条件下容易受到干扰。第二类是条纹中心和局部模板方法，例如Steger以及十字交点模板。这类方法依赖线方向或局部交叉结构，对尺度、线宽和几何形变比较敏感。第三类是学习方法，包括基于分割的检测、局部梯度精修，以及结合质心和非极大值抑制的VGG16-U-Net等工作。已有研究覆盖了不同任务，但缺少在统一数据划分和评价协议下，针对密集DOE网格角点定位的横向比较。因此，本文将LSCCL适配到DOE网格，并与U-Net和HRNet-W18进行比较。",
+        en: "Existing localization methods can be grouped into three families. The first is classical corner detection, including Harris, Shi–Tomasi, FAST, and SIFT. These methods use local intensity, gradients, or scale-space responses, but can be affected by dense grids, coded backgrounds, and blurred intersections. The second family includes stripe-center and local-template methods, such as Steger and cross-intersection templates. They rely on line directions or local crossing structures, and are sensitive to scale, line width, and geometric deformation. The third family consists of learning-based methods, including segmentation, local-gradient refinement, and VGG16-U-Net approaches using centroids and non-maximum suppression. These studies address different tasks, but a unified comparison for dense DOE-grid localization is still lacking. This study adapts LSCCL to DOE grids and compares it with U-Net and HRNet-W18."
+      },
+      {
+        id: 4,
+        file: "4.mp4",
+        rawDuration: 56,
+        title: "第4页｜Research contributions | 研究贡献",
+        zh: "围绕上述研究空缺，本文主要开展了三方面工作。第一，将LSCCL适配到DOE密集网格角点定位任务，并采用原始分辨率的128乘128图块，避免下采样压缩细小网格结构；同时结合角点偏置采样和均匀采样。第二，在相同图像级数据划分和训练更新预算下，将LSCCL与U-Net、HRNet-W18进行统一评估，并使用一对一匹配协议。第三，同时分析定位表现和计算开销。在六张验证图像、2像素容差下，LSCCL取得84.44%的F1分数，模型参数量为146,031，平均每张完整图像的处理时间为0.959秒。需要强调，这些结果对应本文当前数据集和实验设置。",
+        en: "To address the research gap, this study makes three contributions. First, we adapt LSCCL to dense DOE-grid corner localization. We use 128-by-128 patches at the original image resolution to avoid compressing fine grid structures through downsampling, together with corner-biased and uniform sampling. Second, we compare LSCCL with U-Net and HRNet-W18 using the same image-level data split and training update budget, under a one-to-one matching protocol. Third, we evaluate both localization performance and computational cost. On the six-image validation set, LSCCL achieves an F1 score of 84.44% at a two-pixel tolerance, with 146,031 parameters and an average processing time of 0.959 seconds per full image."
+      },
+      {
+        id: 5,
+        file: "5.mp4",
+        rawDuration: 59,
+        title: "第5页｜Overall framework | 整体方法框架",
+        zh: "这一页展示整体技术路线，分为数据与监督准备、模型检测以及统一评估三个阶段。数据准备阶段，三个模型都使用原始分辨率图块。检测阶段分成两条路线：LSCCL采用坐标回归，直接预测每个输出单元内的连续偏移量和置信度；U-Net与HRNet-W18采用热图路线，输出单通道角点热图，再通过局部峰值检测和加权质心获得坐标。最后，三个模型在统一的评价流程下计算精确率、召回率、F1、定位误差和运行时间。这里需要注意，三个模型共享数据划分、训练预算和评价协议，但监督坐标并不完全相同，后面介绍数据准备时会进一步说明。",
+        en: "This slide presents the overall workflow, which has three stages: data and supervision preparation, model-specific detection, and unified evaluation. All three models use patches extracted at the original image resolution. In the detection stage, there are two tracks. LSCCL uses coordinate regression to predict continuous offsets and a confidence score for each output cell. U-Net and HRNet-W18 use a heatmap-based approach: they produce a single-channel corner heatmap, from which coordinates are obtained through local peak detection and weighted centroids. Finally, all models are evaluated using precision, recall, F1 score, localization error, and runtime. One point to note is that the models share the data split, training budget, and evaluation protocol, but their supervision coordinates are not identical. I will explain this in the next slide."
+      },
+      {
+        id: 6,
+        file: "6.mp4",
+        rawDuration: 101,
+        title: "第6页｜Dataset and supervision | 数据集与监督设计",
+        zh: "实验数据集包含20张8位灰度图像，分辨率均为2448乘2048，共标注74,793个网格交点，单张图像平均约3,739.65个点。数据按源图像划分：图像01到14作为训练集，共51,195个点；图像15到20作为验证集，共23,598个点。先划分图像、再提取图块，可以避免同一张源图像的图块同时进入训练集和验证集。监督坐标方面，原始人工标注记为p零。LSCCL直接使用p零训练；U-Net和HRNet-W18则先用OpenCV的cornerSubPix对坐标进行精修，得到p一，再生成高斯热图作为训练目标。所有模型最终都以原始人工标注p零作为评估参考。因此，训练监督存在差异，这可能影响严格容差下的比较。成像系统由VCSEL/DOE投影器、大恒MER2-502-79U3M相机和8毫米镜头组成，工作距离为0.4到0.6米。",
+        en: "The dataset contains 20 eight-bit grayscale images, each with a resolution of 2448 by 2048 pixels. There are 74,793 annotated grid intersections in total, with an average of about 3,739.65 points per image. The split is made by source image: images 01 to 14 form the training set, containing 51,195 points, while images 15 to 20 form the validation set, containing 23,598 points. We split the images before extracting patches so that patches from the same source image cannot appear in both subsets. Regarding supervision, the original manual annotations are denoted by p-zero. LSCCL is trained directly on p-zero. For U-Net and HRNet-W18, the coordinates are first refined using OpenCV cornerSubPix to obtain p-one, which is then used to generate Gaussian heatmaps. All models are evaluated against the original manual annotations, p-zero. This difference in training supervision may influence comparisons, particularly at strict tolerances. The imaging system consists of a VCSEL/DOE projector, a Daheng MER2-502-79U3M camera, and an 8-millimeter lens, operating at a working distance of 0.4 to 0.6 meters."
+      },
+      {
+        id: 7,
+        file: "7.mp4",
+        rawDuration: 56,
+        title: "第7页｜LSCCL architecture | LSCCL网络结构",
+        zh: "接下来介绍LSCCL的网络结构。输入是128乘128、三通道的图块。首先，Stem模块通过步长为2的卷积，将特征图降到64乘64，通道数变为24。随后经过两个FusedMBConv模块，保持特征图尺寸；再经过四个MBConv模块，其中第一个采用步长为2的下采样，最终得到32乘32、64通道的特征图。预测头通过卷积层输出三个通道，分别对应横向偏移量Δx、纵向偏移量Δy和置信度。每个输出单元对应输入图像中的4乘4像素区域，因此一个128乘128图块最多产生1,024个候选点。",
+        en: "Next, let me introduce the LSCCL architecture. The input is a three-channel patch of 128 by 128 pixels. First, the stem applies a stride-two convolution, reducing the feature map to 64 by 64 with 24 channels. Two FusedMBConv blocks then preserve this spatial size. Next, four MBConv blocks are applied; the first uses a stride of two, producing a feature map of 32 by 32 with 64 channels. The prediction head outputs three channels: the horizontal offset, delta-x; the vertical offset, delta-y; and confidence. Each output cell corresponds to a four-by-four-pixel region in the input, so one 128-by-128 patch produces at most 1,024 candidate points."
+      },
+      {
+        id: 8,
+        file: "8.mp4",
+        rawDuration: 95,
+        title: "第8页｜Training and inference | 训练与整图推理",
+        zh: "训练阶段，三个模型都使用128乘128的原始分辨率图块。采样比例为80%角点偏置、20%均匀采样。角点偏置图块以标注点为中心参考，在水平和垂直方向分别加入正负32像素的随机偏移。三个模型均从头训练，使用Adam优化器，初始学习率为10的负4次方，批大小为2。每个模型训练100轮，每轮100次参数更新，总计10,000次更新，并将梯度范数裁剪到10。最终保留验证损失最低的检查点，对应LSCCL第87轮、U-Net第96轮、HRNet-W18第98轮。推理时，采用256乘256的滑动窗口，并设置16像素上下文边距，只保留窗口中央有效区域的预测，再映射回整幅图像坐标，最后执行全局非极大值抑制，置信度阈值为0.2，半径为3像素。图中下方还列出了2像素容差下LSCCL的一对一匹配计数：20,449个预测成功匹配，3,149个参考点未匹配，另有4,390个预测未匹配。",
+        en: "During training, all three models use 128-by-128 patches at the original image resolution. The sampling ratio is 80 percent corner-biased and 20 percent uniform. For corner-biased sampling, the crop center is placed near a labeled point, with independent random offsets of plus or minus 32 pixels horizontally and vertically. All models are trained from scratch using Adam, with an initial learning rate of ten to the minus four and a batch size of two. Each model is trained for 100 epochs, with 100 parameter updates per epoch, giving 10,000 updates in total. The gradient norm is clipped at 10. The retained checkpoints are from epochs 87, 96, and 98 for LSCCL, U-Net, and HRNet-W18, respectively. For inference, we use 256-by-256 sliding windows with a 16-pixel context margin. Only predictions from the valid central region are retained and mapped back to full-image coordinates, followed by global non-maximum suppression with a confidence threshold of 0.2 and a radius of 3 pixels. The counts shown at the bottom summarize LSCCL's one-to-one matching at two pixels: 20,449 matched predictions, 3,149 unmatched reference points, and 4,390 unmatched predictions."
+      },
+      {
+        id: 9,
+        file: "9.mp4",
+        rawDuration: 54,
+        title: "第9页｜Evaluation protocol | 评价协议",
+        zh: "为了公平评价三个模型，本文采用一对一匹配协议。也就是说，一个预测点最多只能与一个人工标注点匹配，一个人工标注点也最多只能被一个预测点匹配。这样可以避免同一个真实交点附近的多个重复预测都被计为正确检测。实验设置了1、2、3和5像素四种匹配容差，其中2像素作为主要报告容差。每种容差下分别计算精确率、召回率和F1分数。平均定位误差和均方根误差只在成功匹配的点对上计算。因此，误差指标需要结合召回率一起理解：它并不包含未匹配的参考点，不能单独代表整体检测能力。",
+        en: "To evaluate the three models consistently, we use a one-to-one matching protocol. Each prediction can match at most one manual annotation, and each annotation can be matched by at most one prediction. This prevents multiple duplicate predictions around the same true intersection from all being counted as correct. We evaluate four matching tolerances: one, two, three, and five pixels, with two pixels as the primary reporting tolerance. Precision, recall, and F1 score are calculated at each tolerance. Mean localization error and root-mean-square error are computed only over successfully matched pairs. These error measures should therefore be interpreted together with recall: unmatched reference points are not included, so localization error alone does not describe overall detection performance."
+      },
+      {
+        id: 10,
+        file: "10.mp4",
+        rawDuration: 80,
+        title: "第10页｜Main results | 主要实验结果",
+        zh: "现在来看主要实验结果。在2像素容差下，LSCCL的F1分数为84.44%，高于U-Net的80.23%和HRNet-W18的71.42%，分别高出4.21和13.02个百分点。LSCCL的精确率为82.33%，召回率为86.66%。在成功匹配的点对上，平均定位误差为1.0005像素，RMSE为1.1082像素。需要注意，这两个误差数值只针对匹配成功的点对，仍有3,149个参考点未匹配。右侧逐图结果显示，六张验证图像中LSCCL在五张图像上取得最高F1；图像20是例外，U-Net为81.49%，略高于LSCCL的80.53%。因此，主要实验支持LSCCL在当前验证集、2像素容差下取得较好的综合表现，但并不意味着它在每张图像上都领先。",
+        en: "Now let us look at the main experimental results. At a two-pixel tolerance, LSCCL achieves an F1 score of 84.44%, higher than U-Net at 80.23% and HRNet-W18 at 71.42%. The differences are 4.21 and 13.02 percentage points, respectively. LSCCL's precision is 82.33%, and its recall is 86.66%. Among successfully matched pairs, the mean localization error is 1.0005 pixels and the RMSE is 1.1082 pixels. Please note that these error values apply only to matched pairs; 3,149 reference points remain unmatched. The per-image results on the right show that LSCCL achieves the highest F1 score on five of the six validation images. Image 20 is the exception: U-Net reaches 81.49%, slightly above LSCCL at 80.53%. Thus, the main experiment supports LSCCL's overall performance on this validation set at the two-pixel tolerance, but it does not lead on every image."
+      },
+      {
+        id: 11,
+        file: "11.mp4",
+        rawDuration: 76,
+        title: "第11页｜Tolerance sensitivity | 容差敏感性",
+        zh: "上一页展示的是2像素容差下的结果，这一页进一步比较不同定位容差的影响。在1像素容差下，LSCCL、U-Net和HRNet-W18的F1分别为43.72%、30.55%和24.99%，LSCCL的优势比较明显。容差放宽到2像素和3像素后，三种方法的F1都明显提高，模型之间的差距缩小。到5像素时，排名发生变化：U-Net达到99.03%，HRNet-W18为98.84%，LSCCL为95.49%。这说明LSCCL的相对优势主要体现在更严格的定位容差下，并不是在所有容差范围内都领先。论文将2像素设为主要报告容差，是为了在模型之间形成有区分度的比较；这并不等于已经证明2像素误差满足所有下游三维重建需求。",
+        en: "The previous slide reported the results at a two-pixel tolerance. Here, we examine how the ranking changes with localization tolerance. At one pixel, the F1 scores of LSCCL, U-Net, and HRNet-W18 are 43.72%, 30.55%, and 24.99%, respectively, showing a clear advantage for LSCCL. As the tolerance increases to two and three pixels, all three methods improve and the differences become smaller. At five pixels, the ranking changes: U-Net reaches 99.03%, HRNet-W18 reaches 98.84%, and LSCCL reaches 95.49%. This indicates that LSCCL's relative advantage is most evident under stricter localization tolerances; it does not lead across all tolerance levels. The two-pixel tolerance is used as the primary reporting point because it provides a meaningful distinction among the methods. This does not prove that a two-pixel error is sufficient for every downstream 3D reconstruction task."
+      },
+      {
+        id: 12,
+        file: "12.mp4",
+        rawDuration: 49,
+        title: "第12页｜Qualitative comparison | 定性结果对比",
+        zh: "除了定量指标，本文还对验证图像15中的同一区域进行了可视化比较。三种方法使用相同区域和相同放大尺度，红色圆圈表示原始人工标注，蓝色叉号表示模型预测。该图展示了检测成功的交点，也能观察到局部漏检和误检。对应的2像素F1分数分别为：U-Net 74.83%，HRNet-W18 66.60%，LSCCL 81.92%。这组可视化与逐图定量结果相互补充，但它只代表验证图像15中的一个示例区域，不能据此推断所有图像上的表现。",
+        en: "In addition to quantitative metrics, we provide a visual comparison on the same region of validation image 15, using the same magnification for all three methods. The red circles indicate the original manual annotations, and the blue crosses indicate model predictions. The examples show correctly detected intersections as well as local misses and false detections. The corresponding F1 scores at two pixels are 74.83% for U-Net, 66.60% for HRNet-W18, and 81.92% for LSCCL. This visualization complements the per-image quantitative results, but it represents only one example region from validation image 15 and should not be generalized to all images."
+      },
+      {
+        id: 13,
+        file: "13.mp4",
+        rawDuration: 59,
+        title: "第13页｜Efficiency | 模型复杂度与推理时间",
+        zh: "这一页比较三个模型的参数量和整张图像的平均处理时间。LSCCL包含146,031个参数，平均每张2448乘2048图像耗时0.959秒。U-Net包含24,891,137个参数，耗时2.303秒；HRNet-W18包含9,636,241个参数，耗时7.873秒。根据本实验的测量结果，LSCCL的运行时间比U-Net低约58%，比HRNet-W18低约88%。因此，在当前实验设置下，LSCCL以较少的参数量实现了有竞争力的定位结果，并具有较低的推理开销。",
+        en: "This slide compares the parameter counts and average processing times for a full image. LSCCL has 146,031 parameters and takes 0.959 seconds per 2448-by-2048 image. U-Net has 24,891,137 parameters and takes 2.303 seconds, while HRNet-W18 has 9,636,241 parameters and takes 7.873 seconds. Based on the measurements in this experiment, LSCCL's processing time is about 58% lower than U-Net's and about 88% lower than HRNet-W18's. Under the current experimental setup, LSCCL therefore achieves competitive localization performance with far fewer parameters and lower inference cost."
+      },
+      {
+        id: 14,
+        file: "14.mp4",
+        rawDuration: 79,
+        title: "第14页｜User data evaluation | 补充数据评估",
+        zh: "主实验之外，本文还评估了User01和User02两组数据。User01包含另外采集的25张灰度图像；User02包含20张三通道BGR图像，但它复用了模型开发阶段的图像视图和标注，因此不是独立测试集。在2像素容差下，User01的召回率分别为：LSCCL 78.42%、U-Net 92.60%、HRNet-W18 65.38%；User02分别为68.44%、63.58%和57.90%。这里还需要解释LSCCL在User02上的一次输入修正：早期评估误将图像按RGB顺序读取，修正为当前流程使用的BGR顺序后，在模型权重不变的情况下，召回率从9.36%提高到68.44%。这反映的是输入通道顺序修正，而不是模型性能因权重更新而提升。",
+        en: "Beyond the main experiment, we evaluated two additional data groups, User01 and User02. User01 contains 25 separately captured grayscale images. User02 contains 20 three-channel BGR images, but reuses the image views and annotations from model development, so it is not an independent test set. At a two-pixel tolerance, the recall values on User01 are 78.42% for LSCCL, 92.60% for U-Net, and 65.38% for HRNet-W18. On User02, the values are 68.44%, 63.58%, and 57.90%, respectively. We also need to explain an input correction for LSCCL on User02. In an earlier evaluation, the images were mistakenly read in RGB order. After correcting the input to the BGR order used by the current pipeline, recall increased from 9.36% to 68.44%, with the model weights unchanged. This improvement reflects an input-channel-order correction, not a change in model weights."
+      },
+      {
+        id: 15,
+        file: "15.mp4",
+        rawDuration: 75,
+        title: "第15页｜Conclusion | 结论与展望",
+        zh: "最后进行总结。本文将LSCCL适配到DOE结构光密集网格角点检测，并与U-Net和HRNet-W18进行了比较。在主要的2像素匹配容差下，LSCCL取得84.44%的F1分数，匹配点对的平均定位误差为1.0005像素；模型参数量为146,031，整张图像平均处理时间为0.959秒。实验显示，它的相对优势在严格定位容差下更明显，但在5像素容差下并非最优。研究也存在局限：数据集只有20张图像，主要是投射在平面棋盘格目标上的网格；不同模型的监督坐标存在差异；User02也不是独立测试集。未来工作需要在更多独立场景和不同表面几何条件下验证泛化能力，系统研究灰度与三通道输入的影响，并进一步评估角点定位对后续三维重建的实际影响。",
+        en: "To conclude, this study adapts LSCCL to dense grid-corner detection in DOE structured light and compares it with U-Net and HRNet-W18. At the primary two-pixel matching tolerance, LSCCL achieves an F1 score of 84.44%, with a mean localization error of 1.0005 pixels among matched pairs. It has 146,031 parameters and an average processing time of 0.959 seconds per full image. Its relative advantage is more evident under strict localization tolerances, although it is not the best performer at five pixels. There are also limitations. The dataset contains only 20 images and mainly covers grids projected onto planar checkerboard targets. The models use different supervision coordinates, and User02 is not an independent test set. Future work should evaluate generalization on more independent scenes and varied surface geometries, systematically examine grayscale and three-channel inputs, and assess how corner localization affects downstream 3D reconstruction."
+      },
+      {
+        id: 16,
+        file: "致谢.mp4",
+        rawDuration: 5,
+        title: "致谢｜Acknowledgements",
+        zh: "感谢各位老师和专家的聆听，欢迎提问与指正。",
+        en: "So that's all, thank you for your attention and we welcome for the questions."
+      }
+    ];
+
+    // Split English text into sentences safely (preserving decimals like 84.44%, 0.959, 1.0005)
+    function splitSentences(text) {
+      const protectedText = text
+        .replace(/(\d)\.(\d)/g, "$1__DOT__$2")
+        .replace(/etc\./g, "etc__DOT__")
+        .replace(/e\.g\./g, "e__DOT__g__DOT__")
+        .replace(/i\.e\./g, "i__DOT__e__DOT__");
+
+      const parts = protectedText
+        .split(/(?<=[.!?。”])\s+/)
+        .map(s => s.replace(/__DOT__/g, ".").trim())
+        .filter(Boolean);
+
+      return parts;
+    }
+
+    function countWords(text) {
+      return text.trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    // Build sentence timing slices proportionally by character/word weight
+    SLIDES.forEach(slide => {
+      const sents = splitSentences(slide.en);
+      slide.words = countWords(slide.en);
+      const weights = sents.map(s => Math.max(8, s.length));
+      const totalWeight = weights.reduce((a, b) => a + b, 0);
+      let cursor = 0;
+      slide.sentences = sents.map((text, idx) => {
+        const ratio = weights[idx] / totalWeight;
+        const start = cursor * slide.rawDuration;
+        cursor += ratio;
+        const end = (idx === sents.length - 1 ? 1 : cursor) * slide.rawDuration;
+        return {
+          idx,
+          text,
+          words: countWords(text),
+          weightRatio: ratio,
+          start,
+          end
+        };
+      });
+    });
+
+    function recalcSlideSentenceTimings(slide, exactDuration) {
+      slide.rawDuration = exactDuration;
+      let cursor = 0;
+      slide.sentences.forEach((sent, idx) => {
+        sent.start = cursor * exactDuration;
+        cursor += sent.weightRatio;
+        sent.end = (idx === slide.sentences.length - 1 ? 1 : cursor) * exactDuration;
+      });
+    }
+
+    // State
+    const state = {
+      slideIdx: 0,
+      sentenceIdx: 0,
+      mode: "sentence",      // "sentence" | "section" | "full"
+      source: "mp4",         // "mp4" | "tts"
+      speed: parseFloat(localStorage.getItem("shadow_speed") || "1.0"),
+      loop: false,
+      showZh: true,
+      isPlaying: false,
+      ttsUtterance: null,
+      ttsStartMs: 0,
+      ttsEstDur: 0
+    };
+
+    // DOM refs
+    const slideListEl = document.getElementById("slideList");
+    const sectionsContainerEl = document.getElementById("sectionsContainer");
+    const mediaPlayer = document.getElementById("mediaPlayer");
+
+    const totalRawTimeEl = document.getElementById("totalRawTime");
+    const totalEstTimeEl = document.getElementById("totalEstTime");
+    const sectionEstTimeEl = document.getElementById("sectionEstTime");
+    const remainingEstTimeEl = document.getElementById("remainingEstTime");
+    const totalWordsBadgeEl = document.getElementById("totalWordsBadge");
+
+    const speedSlider = document.getElementById("speedSlider");
+    const speedDisplay = document.getElementById("speedDisplay");
+    const speedPresets = document.getElementById("speedPresets");
+    const modeGroup = document.getElementById("modeGroup");
+    const sourceGroup = document.getElementById("sourceGroup");
+    const loopBtn = document.getElementById("loopBtn");
+    const zhToggleBtn = document.getElementById("zhToggleBtn");
+
+    const curTimeLabel = document.getElementById("curTimeLabel");
+    const durTimeLabel = document.getElementById("durTimeLabel");
+    const progressBarWrap = document.getElementById("progressBarWrap");
+    const progressFill = document.getElementById("progressFill");
+    const sentenceWindowHighlight = document.getElementById("sentenceWindowHighlight");
+    const nowPlayingTitle = document.getElementById("nowPlayingTitle");
+    const nowPlayingSub = document.getElementById("nowPlayingSub");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const replayBtn = document.getElementById("replayBtn");
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const total = Math.round(sec);
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    // Preload exact MP4 durations in background (skip on mobile to save data)
+    function probeAllDurations() {
+      if (window.innerWidth <= 720) return;
+      SLIDES.forEach((slide, idx) => {
+        const probe = document.createElement("video");
+        probe.preload = "metadata";
+        probe.src = encodeURI(slide.file);
+        probe.addEventListener("loadedmetadata", () => {
+          if (isFinite(probe.duration) && probe.duration > 0) {
+            recalcSlideSentenceTimings(slide, probe.duration);
+            updateAllTimeEstimates();
+            if (idx === state.slideIdx) {
+              updateSentenceDurationLabels();
+            }
+          }
+          probe.src = "";
+        });
+      });
+    }
+
+    function updateAllTimeEstimates() {
+      const rawTotal = SLIDES.reduce((acc, s) => acc + s.rawDuration, 0);
+      const estTotal = rawTotal / state.speed;
+
+      const curSlide = SLIDES[state.slideIdx];
+      const estSection = curSlide.rawDuration / state.speed;
+
+      // Remaining from current slide & sentence
+      let rawRem = 0;
+      const curSent = curSlide.sentences[state.sentenceIdx];
+      if (state.mode === "sentence") {
+        rawRem += Math.max(0, curSlide.rawDuration - curSent.start);
+      } else {
+        rawRem += Math.max(0, curSlide.rawDuration - (mediaPlayer.currentTime || 0));
+      }
+      for (let i = state.slideIdx + 1; i < SLIDES.length; i++) {
+        rawRem += SLIDES[i].rawDuration;
+      }
+      const estRem = rawRem / state.speed;
+
+      totalRawTimeEl.textContent = formatTime(rawTotal);
+      totalEstTimeEl.textContent = formatTime(estTotal);
+      sectionEstTimeEl.textContent = formatTime(estSection);
+      remainingEstTimeEl.textContent = formatTime(estRem);
+
+      // Update sidebar durations
+      document.querySelectorAll(".slide-item-dur").forEach((el, idx) => {
+        const d = SLIDES[idx].rawDuration / state.speed;
+        el.textContent = formatTime(d);
+      });
+    }
+
+    function renderSidebar() {
+      const totalWords = SLIDES.reduce((acc, s) => acc + s.words, 0);
+      totalWordsBadgeEl.textContent = `${totalWords} 词`;
+
+      slideListEl.innerHTML = SLIDES.map((s, idx) => `
+        <button class="slide-item ${idx === state.slideIdx ? "active" : ""}" data-slide-idx="${idx}">
+          <div class="slide-item-top">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.title}</span>
+            <span class="slide-item-dur">${formatTime(s.rawDuration / state.speed)}</span>
+          </div>
+          <div class="slide-item-sub">
+            <span>${s.file}</span>
+            <span>${s.sentences.length} 句 · ${s.words} 词</span>
+          </div>
+        </button>
+      `).join("");
+
+      slideListEl.querySelectorAll(".slide-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = parseInt(btn.dataset.slideIdx, 10);
+          selectSlide(idx, 0, state.isPlaying);
+        });
+      });
+    }
+
+    function renderSections() {
+      const slidesToRender = state.mode === "full"
+        ? SLIDES.map((s, idx) => ({ s, idx }))
+        : [{ s: SLIDES[state.slideIdx], idx: state.slideIdx }];
+
+      sectionsContainerEl.innerHTML = slidesToRender.map(({ s, idx }) => `
+        <section class="section-card ${idx === state.slideIdx ? "active-section" : ""}" id="section-card-${idx}">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">${s.title}</h2>
+              <div class="section-meta">
+                <span>音频文件: <strong>${s.file}</strong></span>
+                <span>句子数: ${s.sentences.length}</span>
+                <span>词数: ${s.words}</span>
+                <span>原速时长: ${formatTime(s.rawDuration)}</span>
+                <span>当前预计: <strong class="sec-est-inline" data-idx="${idx}">${formatTime(s.rawDuration / state.speed)}</strong></span>
+              </div>
+            </div>
+            <div class="section-actions">
+              <button class="play-section-btn" data-play-section="${idx}">▶ 播放本段</button>
+            </div>
+          </div>
+
+          <div class="zh-block ${state.showZh ? "" : "hidden"}">${s.zh}</div>
+
+          <div class="sentences-list">
+            ${s.sentences.map((sent, sIdx) => {
+              const isAct = idx === state.slideIdx && sIdx === state.sentenceIdx;
+              const estSentSec = (sent.end - sent.start) / state.speed;
+              return `
+                <div class="sentence-item ${isAct ? "active" : ""}" data-slide="${idx}" data-sent="${sIdx}">
+                  <div class="sentence-idx">${sIdx + 1}</div>
+                  <div class="sentence-body">
+                    <div class="sentence-en">${sent.text}</div>
+                    <div class="sentence-info">
+                      <span>${sent.words} 词</span>
+                      <span class="sent-dur-label">预计 ${estSentSec.toFixed(1)}s</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `).join("");
+
+      sectionsContainerEl.querySelectorAll(".sentence-item").forEach(el => {
+        el.addEventListener("click", () => {
+          const sIdx = parseInt(el.dataset.slide, 10);
+          const sentIdx = parseInt(el.dataset.sent, 10);
+          playSpecificSentence(sIdx, sentIdx);
+        });
+      });
+
+      sectionsContainerEl.querySelectorAll("[data-play-section]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const sIdx = parseInt(btn.dataset.playSection, 10);
+          selectSlide(sIdx, 0, true);
+        });
+      });
+    }
+
+    function updateSentenceDurationLabels() {
+      document.querySelectorAll(".sentence-item").forEach(el => {
+        const sIdx = parseInt(el.dataset.slide, 10);
+        const sentIdx = parseInt(el.dataset.sent, 10);
+        const sent = SLIDES[sIdx].sentences[sentIdx];
+        const est = (sent.end - sent.start) / state.speed;
+        const lbl = el.querySelector(".sent-dur-label");
+        if (lbl) lbl.textContent = `预计 ${est.toFixed(1)}s`;
+      });
+      document.querySelectorAll(".sec-est-inline").forEach(el => {
+        const idx = parseInt(el.dataset.idx, 10);
+        el.textContent = formatTime(SLIDES[idx].rawDuration / state.speed);
+      });
+    }
+
+    function highlightActiveUI() {
+      document.querySelectorAll(".slide-item").forEach((el, idx) => {
+        el.classList.toggle("active", idx === state.slideIdx);
+      });
+      document.querySelectorAll(".section-card").forEach(el => {
+        el.classList.toggle("active-section", el.id === `section-card-${state.slideIdx}`);
+      });
+      document.querySelectorAll(".sentence-item").forEach(el => {
+        const sIdx = parseInt(el.dataset.slide, 10);
+        const sentIdx = parseInt(el.dataset.sent, 10);
+        const isAct = sIdx === state.slideIdx && sentIdx === state.sentenceIdx;
+        el.classList.toggle("active", isAct);
+        if (isAct) {
+          el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      });
+
+      const slide = SLIDES[state.slideIdx];
+      const sent = slide.sentences[state.sentenceIdx];
+      nowPlayingTitle.textContent = `${slide.title} · 第 ${state.sentenceIdx + 1}/${slide.sentences.length} 句`;
+      nowPlayingSub.textContent = sent ? sent.text : "";
+
+      // Update sentence window highlight on progress bar
+      if (state.mode === "sentence" && sent && slide.rawDuration > 0) {
+        const leftPct = (sent.start / slide.rawDuration) * 100;
+        const widthPct = ((sent.end - sent.start) / slide.rawDuration) * 100;
+        sentenceWindowHighlight.style.left = `${leftPct}%`;
+        sentenceWindowHighlight.style.width = `${widthPct}%`;
+        sentenceWindowHighlight.style.display = "block";
+      } else {
+        sentenceWindowHighlight.style.display = "none";
+      }
+
+      playPauseBtn.textContent = state.isPlaying ? "⏸ 暂停" : "▶ 开始跟读";
+    }
+
+    function stopAllAudio() {
+      mediaPlayer.pause();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      state.isPlaying = false;
+      highlightActiveUI();
+    }
+
+    function loadSlideMedia(slideIdx) {
+      const slide = SLIDES[slideIdx];
+      const targetSrc = encodeURI(slide.file);
+      if (!mediaPlayer.getAttribute("data-file") || mediaPlayer.getAttribute("data-file") !== slide.file) {
+        mediaPlayer.setAttribute("data-file", slide.file);
+        mediaPlayer.src = targetSrc;
+        mediaPlayer.playbackRate = state.speed;
+      }
+    }
+
+    function selectSlide(slideIdx, sentenceIdx = 0, autoPlay = false) {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      state.slideIdx = slideIdx;
+      state.sentenceIdx = sentenceIdx;
+      loadSlideMedia(slideIdx);
+
+      if (state.mode !== "full") {
+        renderSections();
+      }
+      highlightActiveUI();
+      updateAllTimeEstimates();
+      updateProgressUI(0, SLIDES[slideIdx].rawDuration);
+
+      if (autoPlay) {
+        startPlayback();
+      } else {
+        mediaPlayer.pause();
+        state.isPlaying = false;
+        highlightActiveUI();
+      }
+    }
+
+    function playSpecificSentence(slideIdx, sentenceIdx) {
+      const needSwitchSlide = slideIdx !== state.slideIdx;
+      state.slideIdx = slideIdx;
+      state.sentenceIdx = sentenceIdx;
+      if (needSwitchSlide) {
+        loadSlideMedia(slideIdx);
+        if (state.mode !== "full") renderSections();
+      }
+      startPlayback();
+    }
+
+    function startPlayback() {
+      state.isPlaying = true;
+      const slide = SLIDES[state.slideIdx];
+      const sent = slide.sentences[state.sentenceIdx];
+
+      if (state.source === "tts") {
+        mediaPlayer.pause();
+        playTTS(sent.text);
+      } else {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        loadSlideMedia(state.slideIdx);
+        mediaPlayer.playbackRate = state.speed;
+
+        if (state.mode === "sentence") {
+          // Jump to sentence start if outside current sentence window
+          const cur = mediaPlayer.currentTime;
+          if (cur < sent.start - 0.15 || cur >= sent.end - 0.1) {
+            mediaPlayer.currentTime = sent.start;
+          }
+        }
+        mediaPlayer.play().catch(err => {
+          console.warn("Playback failed:", err);
+          state.isPlaying = false;
+          highlightActiveUI();
+        });
+      }
+      highlightActiveUI();
+      updateAllTimeEstimates();
+    }
+
+    function playTTS(text) {
+      if (!("speechSynthesis" in window)) {
+        alert("当前浏览器不支持语音合成 (TTS)，请切换为原声 (.mp4) 模式。");
+        state.isPlaying = false;
+        highlightActiveUI();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = state.speed;
+      const voices = window.speechSynthesis.getVoices();
+      const enVoice = voices.find(v => v.lang.startsWith("en-") && v.localService) || voices.find(v => v.lang.startsWith("en"));
+      if (enVoice) utter.voice = enVoice;
+
+      utter.onend = () => {
+        if (!state.isPlaying || state.source !== "tts") return;
+        handleUnitFinished();
+      };
+      utter.onerror = () => {
+        if (state.source === "tts") {
+          state.isPlaying = false;
+          highlightActiveUI();
+        }
+      };
+      state.ttsUtterance = utter;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function handleUnitFinished() {
+      const slide = SLIDES[state.slideIdx];
+
+      if (state.mode === "sentence") {
+        if (state.loop) {
+          if (state.source === "mp4") {
+            mediaPlayer.currentTime = slide.sentences[state.sentenceIdx].start;
+          }
+          startPlayback();
+          return;
+        }
+        if (state.sentenceIdx + 1 < slide.sentences.length) {
+          state.sentenceIdx++;
+          startPlayback();
+        } else if (state.slideIdx + 1 < SLIDES.length) {
+          selectSlide(state.slideIdx + 1, 0, true);
+        } else {
+          stopAllAudio();
+        }
+      } else if (state.mode === "section") {
+        if (state.loop) {
+          mediaPlayer.currentTime = 0;
+          startPlayback();
+        } else {
+          stopAllAudio();
+        }
+      } else if (state.mode === "full") {
+        if (state.source === "tts") {
+          if (state.sentenceIdx + 1 < slide.sentences.length) {
+            state.sentenceIdx++;
+            startPlayback();
+          } else if (state.slideIdx + 1 < SLIDES.length) {
+            selectSlide(state.slideIdx + 1, 0, true);
+          } else {
+            stopAllAudio();
+          }
+        } else {
+          if (state.slideIdx + 1 < SLIDES.length) {
+            selectSlide(state.slideIdx + 1, 0, true);
+          } else {
+            stopAllAudio();
+          }
+        }
+      }
+    }
+
+    function updateProgressUI(curSec, durSec) {
+      const scaledCur = curSec / state.speed;
+      const scaledDur = durSec / state.speed;
+      curTimeLabel.textContent = formatTime(scaledCur);
+      durTimeLabel.textContent = formatTime(scaledDur);
+      const pct = durSec > 0 ? Math.min(100, Math.max(0, (curSec / durSec) * 100)) : 0;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    // Media events
+    mediaPlayer.addEventListener("timeupdate", () => {
+      if (state.source !== "mp4") return;
+      const slide = SLIDES[state.slideIdx];
+      const cur = mediaPlayer.currentTime;
+      const dur = isFinite(mediaPlayer.duration) && mediaPlayer.duration > 0 ? mediaPlayer.duration : slide.rawDuration;
+      updateProgressUI(cur, dur);
+      updateAllTimeEstimates();
+
+      if (state.mode === "sentence" && state.loop && state.isPlaying) {
+        const sent = slide.sentences[state.sentenceIdx];
+        if (cur >= sent.end - 0.05) {
+          mediaPlayer.currentTime = sent.start;
+        }
+      } else if (state.isPlaying) {
+        // Auto-track which sentence we are roughly in without interrupting playback
+        const foundIdx = slide.sentences.findIndex(s => cur >= s.start && cur < s.end);
+        if (foundIdx !== -1 && foundIdx !== state.sentenceIdx) {
+          state.sentenceIdx = foundIdx;
+          highlightActiveUI();
+        }
+      }
+    });
+
+    mediaPlayer.addEventListener("ended", () => {
+      if (state.source !== "mp4" || !state.isPlaying) return;
+      handleUnitFinished();
+    });
+
+    mediaPlayer.addEventListener("loadedmetadata", () => {
+      const slide = SLIDES[state.slideIdx];
+      if (isFinite(mediaPlayer.duration) && mediaPlayer.duration > 0) {
+        recalcSlideSentenceTimings(slide, mediaPlayer.duration);
+        updateProgressUI(mediaPlayer.currentTime, mediaPlayer.duration);
+        updateAllTimeEstimates();
+        updateSentenceDurationLabels();
+        highlightActiveUI();
+      }
+    });
+
+    // Progress bar click to seek
+    progressBarWrap.addEventListener("click", e => {
+      if (state.source !== "mp4") return;
+      const rect = progressBarWrap.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const slide = SLIDES[state.slideIdx];
+      const dur = isFinite(mediaPlayer.duration) && mediaPlayer.duration > 0 ? mediaPlayer.duration : slide.rawDuration;
+      const targetTime = ratio * dur;
+      mediaPlayer.currentTime = targetTime;
+      const foundIdx = slide.sentences.findIndex(s => targetTime >= s.start && targetTime < s.end);
+      if (foundIdx !== -1) {
+        state.sentenceIdx = foundIdx;
+        highlightActiveUI();
+      }
+      updateProgressUI(targetTime, dur);
+    });
+
+    // Controls
+    playPauseBtn.addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopAllAudio();
+      } else {
+        startPlayback();
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (state.sentenceIdx > 0) {
+        playSpecificSentence(state.slideIdx, state.sentenceIdx - 1);
+      } else if (state.slideIdx > 0) {
+        const prevSlide = SLIDES[state.slideIdx - 1];
+        playSpecificSentence(state.slideIdx - 1, prevSlide.sentences.length - 1);
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      const curSlide = SLIDES[state.slideIdx];
+      if (state.sentenceIdx + 1 < curSlide.sentences.length) {
+        playSpecificSentence(state.slideIdx, state.sentenceIdx + 1);
+      } else if (state.slideIdx + 1 < SLIDES.length) {
+        playSpecificSentence(state.slideIdx + 1, 0);
+      }
+    });
+
+    replayBtn.addEventListener("click", () => {
+      const slide = SLIDES[state.slideIdx];
+      if (state.source === "mp4") {
+        mediaPlayer.currentTime = state.mode === "sentence" ? slide.sentences[state.sentenceIdx].start : 0;
+      }
+      startPlayback();
+    });
+
+    function setSpeed(val) {
+      state.speed = Math.min(2.0, Math.max(0.5, parseFloat(val)));
+      localStorage.setItem("shadow_speed", String(state.speed));
+      speedSlider.value = state.speed;
+      speedDisplay.textContent = `${state.speed.toFixed(2)}x`;
+      mediaPlayer.playbackRate = state.speed;
+
+      speedPresets.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.speed) - state.speed) < 0.01);
+      });
+
+      updateAllTimeEstimates();
+      updateSentenceDurationLabels();
+      const slide = SLIDES[state.slideIdx];
+      const dur = isFinite(mediaPlayer.duration) && mediaPlayer.duration > 0 ? mediaPlayer.duration : slide.rawDuration;
+      updateProgressUI(mediaPlayer.currentTime, dur);
+
+      if (state.isPlaying && state.source === "tts") {
+        startPlayback();
+      }
+    }
+
+    speedSlider.addEventListener("input", e => setSpeed(e.target.value));
+    speedPresets.querySelectorAll(".chip-btn").forEach(btn => {
+      btn.addEventListener("click", () => setSpeed(btn.dataset.speed));
+    });
+
+    modeGroup.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        modeGroup.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderSections();
+        highlightActiveUI();
+        updateAllTimeEstimates();
+      });
+    });
+
+    sourceGroup.querySelectorAll(".seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const wasPlaying = state.isPlaying;
+        stopAllAudio();
+        state.source = btn.dataset.source;
+        sourceGroup.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+        if (wasPlaying) startPlayback();
+      });
+    });
+
+    loopBtn.addEventListener("click", () => {
+      state.loop = !state.loop;
+      loopBtn.classList.toggle("active", state.loop);
+      updateAllTimeEstimates();
+    });
+
+    zhToggleBtn.addEventListener("click", () => {
+      state.showZh = !state.showZh;
+      zhToggleBtn.classList.toggle("active", state.showZh);
+      document.querySelectorAll(".zh-block").forEach(el => {
+        el.classList.toggle("hidden", !state.showZh);
+      });
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        playPauseBtn.click();
+      } else if (e.code === "ArrowLeft") {
+        e.preventDefault();
+        prevBtn.click();
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        nextBtn.click();
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        replayBtn.click();
+      }
+    });
+
+    // Init
+    renderSidebar();
+    renderSections();
+    loadSlideMedia(0);
+    setSpeed(state.speed);
+    highlightActiveUI();
+    probeAllDurations();
+  </script>
+</body>
+</html>
